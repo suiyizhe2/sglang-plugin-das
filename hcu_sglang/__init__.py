@@ -13,9 +13,12 @@ def register() -> None:
 
     hook_guard.install()
 
-    from hcu_sglang.serve_defaults import apply_qwen4_serve_defaults
+    from hcu_sglang.recipes import RecipeError, apply as apply_launch_recipes
 
-    apply_qwen4_serve_defaults()
+    try:
+        apply_launch_recipes()
+    except RecipeError as exc:
+        raise SystemExit(str(exc)) from None
 
     from hcu_sglang.compat.aiter import install_aiter_compat
 
@@ -31,6 +34,7 @@ def register() -> None:
         configs,
         disaggregation,
         distributed,
+        grammar_sync,
         kernel_compat,
         multimodal_processor,
         quick_all_reduce,
@@ -88,6 +92,7 @@ def register() -> None:
     batch_overlap.register_hooks()
     quick_all_reduce.register_hooks()
     distributed.register_hooks()
+    grammar_sync.register_hooks()
     disaggregation.register_hooks()
     kernel_compat.register_hooks()
     from hcu_sglang import sampling
@@ -203,6 +208,9 @@ def register() -> None:
     swa.register_hooks()
     hcu_host_pool.register_hooks()
     hcu_mha_pool.register_hooks()
+    from hcu_sglang.mem_cache import qwen_direct_linker
+
+    qwen_direct_linker.register_hooks()
     mla.register_hooks()
     dsa.register_hooks()
     dsv4.register_hooks()
