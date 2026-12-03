@@ -5147,3 +5147,13 @@ r23 的 E1/P8/D4 TCP 实验在宿主上额外挂载了两份 MoE 补丁。Plugin
 Indexer 和压缩写入、prefix gather 按实际池的 INT8 格式选择实现。其余池通过原生类方法处理，避免 HookRegistry 重绑模块别名后发生递归。INT8 按物理页行顺序读写键与 FP32 scale；layer-split 写入遵循所属 rank 和远端缓冲的已有规则。容量估算与分配使用相同页布局，工作区按物理索引页计算。BW1000 Flash SlimQuant INT4 的稀疏 Prefill 分发和页大小设置限定在对应模型与硬件。
 
 本次 CPU 核验覆盖 HookRegistry 替换后的原生回退、跨页 INT8 读写参数、分层缓存 owner 与 non-owner 的写入、容量计算及页策略。此前启动冒烟记录对应旧提交；当前提交仍需分别核对 BW1000 INT4 与 gfx938 Flash FP8 的真实 Prefill、Decode、MTP 及 Graph 换输入重放。
+
+## 2026-12-03：GLM5next 视频处理器的 Transformers 文档常量兼容
+
+以 `feat/glm53-flash-fp8-int4-shared` 的 `db9e1c3a0ccc7ecebec20b1794530dc98c72835d` 为基线建立独立修复分支，保留该基线已合入的 INT4 启动、KPool 和 NextN 修复。本次新增运行时差异仅涉及视频处理器的可选文档常量导入；官方 `release/sglang_v0.5.22` 尚未包含 GLM5next 多模态前置，后续向官方提交时需核对前置及评审范围。
+
+Transformers `5.12.1` 导出 `BASE_VIDEO_PROCESSOR_DOCSTRING`，`5.19.0` 不再导出该常量。视频处理器改为通过模块属性读取，缺失时使用空字符串；真实 `BaseVideoProcessor` 仍直接导入，依赖缺失仍报错。原有装饰器、视频采样、缩放、归一化及计算路径保持原实现。
+
+验证使用 Python 3.12.15，执行 `python -m unittest discover -s tests -p test_glm5next_video_docstring_compat.py -v`。三项 CPU 回归覆盖常量存在时保留文档、常量缺失时成功构造类，以及真实基类缺失时保持 ImportError。回归抽取实际源码的导入、类基类和文档装饰器，仅隔离无关媒体计算；同一缺失常量用例在未修复基线中复现 ImportError。本轮不将历史容器的 Encode 启动结果记作新分支验收，未重启服务或重新运行 GPU、完整媒体预处理、Graph、精度及性能测试。
+
+已重建文档导览，快照 `--check`、L0（771 份 Python 文件、8 项 Skill）及 `git diff --check` 通过。当前浏览器控制连接不可用，导览的实际渲染、交互及窄屏布局尚未验收；CLI 检查不能替代该项。
